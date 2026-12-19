@@ -3,6 +3,12 @@ name: CI/CD Pipeline
 on:
   push:
     branches: [main]
+  workflow_dispatch:
+    inputs:
+      deploy:
+        description: 'Deploy to the self-hosted runner'
+        type: boolean
+        default: true
 
 env:
   DOCKER_USERNAME: lyuberof
@@ -51,7 +57,12 @@ jobs:
 
   deploy:
     needs: docker-build-push
+    # Runs only when the self-hosted runner is available:
+    # set repo variable DEPLOY_ENABLED=true, or start the workflow manually.
+    # Otherwise the job waits 24h for an offline runner and the run fails.
+    if: vars.DEPLOY_ENABLED == 'true' || (github.event_name == 'workflow_dispatch' && inputs.deploy)
     runs-on: self-hosted
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - name: Pull latest images
